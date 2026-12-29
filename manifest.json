@@ -1,6 +1,6 @@
 {
   "author": "xxeva-exe",
-  "description": "After download, writes a .ttml sidecar next to the audio with per-line singer names as small lines above the lyrics (Oto format). Timed lyrics from LyricsDB, singer names from colorcodedlyrics/anri-knrb/kgasa/Genius.",
+  "description": "Timed lyrics with per-line singer names as small [bg:] lines (embedded + .lrc sidecar), plus a TTML sidecar post-processing hook for Oto. Singer names from colorcodedlyrics/anri-knrb/kgasa/Genius, timing from LyricsDB.",
   "displayName": "Singer Names (Oto TTML)",
   "homepage": "https://github.com/xxeva-exe/singer-names",
   "minAppVersion": "4.3.0",
@@ -54,5 +54,5 @@
   "type": [
     "lyrics_provider"
   ],
-  "version": "1.0.1"
+  "version": "1.1.0"
 }
