@@ -6,7 +6,7 @@
       "id": "singer-names",
       "name": "singer-names",
       "display_name": "Singer Names (Oto TTML)",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "description": "Timed lyrics (Zarz/Apple Music primary, LyricsDB fallback) with per-line singer names as small [bg:] lines for Oto.",
       "download_url": "https://raw.githubusercontent.com/xxeva-exe/singer-names/main/extensions/singer-names.sflx",
       "sha256": "7048d7615ba9367e9c5d9519d78850a3317bb1fe95a6076b9d98718fa18f86e1",
