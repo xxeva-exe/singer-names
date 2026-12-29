@@ -1,6 +1,6 @@
 {
   "author": "xxeva-exe",
-  "description": "Timed lyrics with per-line singer names as small [bg:] lines (embedded + .lrc sidecar), plus a TTML sidecar post-processing hook for Oto. Singer names from colorcodedlyrics/anri-knrb/kgasa/Genius, timing from LyricsDB.",
+  "description": "Timed lyrics (Zarz/Apple Music primary, LyricsDB fallback) with per-line singer names as small [bg:] lines, embedded + .lrc sidecar for Oto. Singer names from colorcodedlyrics/anri-knrb/kgasa/Genius.",
   "displayName": "Singer Names (Oto TTML)",
   "homepage": "https://github.com/xxeva-exe/singer-names",
   "minAppVersion": "4.3.0",
@@ -8,6 +8,8 @@
   "permissions": {
     "file": true,
     "network": [
+      "api.zarz.moe",
+      "itunes.apple.com",
       "lyricsdb.kollod.dev",
       "colorcodedlyrics.com",
       "anri-knrb.com",
@@ -54,5 +56,5 @@
   "type": [
     "lyrics_provider"
   ],
-  "version": "1.1.5"
+  "version": "1.2.0"
 }
