@@ -9,7 +9,7 @@
       "version": "1.2.0",
       "description": "Timed lyrics (Zarz/Apple Music primary, LyricsDB fallback) with per-line singer names as small [bg:] lines for Oto.",
       "download_url": "https://raw.githubusercontent.com/xxeva-exe/singer-names/main/extensions/singer-names.sflx",
-      "sha256": "ac2dbe23d04819faef2ba3a89a403363e9961f898e56623f19b0553e04b1f757",
+      "sha256": "7048d7615ba9367e9c5d9519d78850a3317bb1fe95a6076b9d98718fa18f86e1",
       "category": "integration",
       "tags": [
         "lyrics",
