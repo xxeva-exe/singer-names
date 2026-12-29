@@ -94,7 +94,8 @@ function extractBackground(inner) {
     var spanRe = /<span\s([^>]*)>([\s\S]*?)<\/span>/g, sm;
     while ((sm = spanRe.exec(block)) !== null) {
       if (attr(sm[1], "ttm:role")) continue;
-      bgTokens.push({ begin: parseTimeMs(attr(sm[1], "begin")), end: parseTimeMs(attr(sm[1], "end")), text: decodeEntities(sm[2].replace(/<[^>]+>/g, "")) });
+      var bt2 = decodeEntities(sm[2].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ");
+      if (bt2.trim()) bgTokens.push({ begin: parseTimeMs(attr(sm[1], "begin")), end: parseTimeMs(attr(sm[1], "end")), text: bt2 });
     }
     inner = inner.substring(0, tagStart) + inner.substring(end);
     start = inner.indexOf('ttm:role="x-bg"');
@@ -123,11 +124,11 @@ function fetchTimedLines(title, artist) {
     while ((sm = spanRe.exec(inner)) !== null) {
       sawSpan = true;
       var role = attr(sm[1], "ttm:role");
-      var stext = decodeEntities(sm[2].replace(/<[^>]+>/g, ""));
+      var stext = decodeEntities(sm[2].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ");
       if (role === "x-translation") continue;
       if (role === "x-roman") { roman += stext; continue; }
       if (role && role.indexOf("x-bg") === 0) continue;
-      tokens.push({ begin: parseTimeMs(attr(sm[1], "begin")),
+      if (stext.trim()) tokens.push({ begin: parseTimeMs(attr(sm[1], "begin")),
                     end: parseTimeMs(attr(sm[1], "end")), text: stext });
       text += stext;
     }
