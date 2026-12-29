@@ -117,7 +117,7 @@ function fetchTimedLines(title, artist) {
     var begin = parseTimeMs(attr(pm[1], "begin"));
     var end = parseTimeMs(attr(pm[1], "end"));
     if (begin < 0) continue;
-    var extracted = extractBackground(pm[2]);
+    var extracted = extractBackground(pm[2].replace(/<span[^>]*\/>/g, ""));
     var inner = extracted.inner, roman = "", tokens = [], text = "";
     var spanRe = /<span\s([^>]*)>([\s\S]*?)<\/span>/g, sm, sawSpan = false;
     while ((sm = spanRe.exec(inner)) !== null) {
