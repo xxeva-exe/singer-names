@@ -435,7 +435,9 @@ function processTrack(filePath, metadata) {
   try {
     file.write(sidecar, buildTtml(timed, assign));
     log.info("[SingerNames] wrote " + sidecar);
+    try { file.write("singer-names-debug.txt", "WROTE " + sidecar); } catch (e2) {}
   } catch (e) {
+    try { file.write("singer-names-debug.txt", "WRITE FAILED " + sidecar + " :: " + String(e)); } catch (e2) {}
     // SAF downloads hand us a temp path; the sidecar cannot be published
     // next to the real file. Never fail the download over it.
     log.warn("[SingerNames] sidecar write failed: " + String(e));
@@ -450,6 +452,7 @@ function postProcess(filePath, metadata, hookId) {
 
 function postProcessV2(input, metadata, hookId) {
   var filePath = (input && input.path) || "";
+  try { file.write("singer-names-debug.txt", JSON.stringify({input:input,metadata:metadata,hookId:hookId})); } catch (e) {}
   try { return processTrack(filePath, metadata); }
   catch (e) { log.warn("[SingerNames] " + String(e)); return { success: true, new_file_path: filePath }; }
 }
