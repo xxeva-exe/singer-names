@@ -1,0 +1,31 @@
+name: Build extension package
+on:
+  push:
+    branches: [main]
+    paths: ["manifest.json", "index.js", ".github/workflows/build.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package .sflx and update registry sha256
+        run: |
+          mkdir -p extensions
+          zip -j extensions/singer-names.sflx manifest.json index.js
+          SHA=$(sha256sum extensions/singer-names.sflx | cut -d' ' -f1)
+          python3 - "$SHA" <<'PY'
+          import json, sys
+          with open('registry.json') as f: reg = json.load(f)
+          reg['extensions'][0]['sha256'] = sys.argv[1]
+          with open('registry.json', 'w') as f: json.dump(reg, f, indent=2); f.write('\n')
+          PY
+      - name: Commit package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add extensions/singer-names.sflx registry.json
+          git diff --cached --quiet || git commit -m "Build singer-names.sflx"
+          git push
