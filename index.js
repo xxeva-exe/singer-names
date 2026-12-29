@@ -483,12 +483,6 @@ function fetchLyrics(trackName, artistName, albumName, durationSec) {
       } else {
         words = "v1:" + tagMs(line.beginMs) + line.text + tagMs(line.endMs);
       }
-      var name = assign[idx];
-      if (name && (state.everyLine || name !== prev)) {
-        words += "\n[bg:" + tagMs(line.beginMs) + tagMs(line.beginMs) + name +
-                 tagMs(line.endMs) + tagMs(line.endMs) + "]";
-      }
-      if (name) prev = name;
       if (line.bgTokens && line.bgTokens.length) {
         var bt = line.bgTokens.slice();
         bt[0] = { begin: bt[0].begin, end: bt[0].end, text: bt[0].text.replace(/^\s*\(/, "") };
@@ -505,6 +499,12 @@ function fetchLyrics(trackName, artistName, albumName, durationSec) {
         var lastEnd = bt[bt.length-1].end >= 0 ? bt[bt.length-1].end : line.endMs;
         words += "\n[bg:" + firstTag + bgWords + tagMs(lastEnd) + "]";
       }
+      var name = assign[idx];
+      if (name && (state.everyLine || name !== prev)) {
+        words += "\n[bg:" + tagMs(line.beginMs) + tagMs(line.beginMs) + name +
+                 tagMs(line.endMs) + tagMs(line.endMs) + "]";
+      }
+      if (name) prev = name;
       var out = { startTimeMs: line.beginMs, words: words, endTimeMs: line.endMs };
       if (state.includeRoman && line.roman) out.romanization = line.roman;
       lines.push(out);
