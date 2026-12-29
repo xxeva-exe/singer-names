@@ -18,8 +18,6 @@ function initialize(config) {
 
 function cleanup() {}
 
-// Lyrics cascade must not be hijacked: this extension only post-processes.
-function fetchLyrics() { return null; }
 
 // ---------- helpers ----------
 
@@ -405,6 +403,54 @@ function buildTtml(timed, assign) {
     ps.join("") + "</div></body></tt>\n";
 }
 
+
+function getAssign(timed, title, artist) {
+  var chain = [["colorcodedlyrics", srcCcl], ["anri-knrb", srcAnri],
+               ["kgasa", srcKgasa], ["genius", srcGenius]];
+  for (var i = 0; i < chain.length; i++) {
+    var res = null;
+    try { res = chain[i][1](title, artist); } catch (e) { log.warn("[SingerNames] " + chain[i][0] + ": " + String(e)); }
+    if (!res) continue;
+    var a = align(timed, res.data.columns);
+    log.info("[SingerNames] " + chain[i][0] + " matched " + a.matched + "/" + timed.length);
+    if (a.matched >= Math.max(3, Math.floor(timed.length / 4))) return a.assign;
+  }
+  return null;
+}
+
+function tagMs(ms) {
+  var m = Math.floor(ms / 60000), sec = (ms % 60000) / 1000;
+  return "<" + (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec.toFixed(3) + ">";
+}
+
+// Lyrics-provider route: Mornye embeds these and writes the .lrc sidecar.
+// Singer name rides as a [bg:] line (small, disappears with the line).
+function fetchLyrics(trackName, artistName, albumName, durationSec) {
+  try {
+    if (!trackName || !artistName) return null;
+    var timed = fetchTimedLines(trackName, artistName);
+    if (!timed) return null;
+    var assign = getAssign(timed, trackName, artistName);
+    if (!assign) return null;
+    var lines = [], prev = null;
+    timed.forEach(function (line, idx) {
+      var words = "v1:" + tagMs(line.beginMs) + line.text + tagMs(line.endMs);
+      var name = assign[idx];
+      if (name && (state.everyLine || name !== prev)) {
+        words += "\n[bg:" + tagMs(line.beginMs) + tagMs(line.beginMs) + name +
+                 tagMs(line.endMs) + tagMs(line.endMs) + "]";
+      }
+      if (name) prev = name;
+      var out = { startTimeMs: line.beginMs, words: words, endTimeMs: line.endMs };
+      if (state.includeRoman && line.roman) out.romanization = line.roman;
+      lines.push(out);
+    });
+    return { lines: lines, syncType: "LINE_SYNCED", instrumental: false,
+             plainLyrics: timed.map(function (l) { return l.text; }).join("\n"),
+             provider: "Singer Names" };
+  } catch (e) { log.warn("[SingerNames] fetchLyrics: " + String(e)); return null; }
+}
+
 // ---------- post-processing ----------
 
 function processTrack(filePath, metadata) {
@@ -418,17 +464,7 @@ function processTrack(filePath, metadata) {
     return { success: true, new_file_path: filePath };
   }
 
-  var assign = null;
-  var chain = [["colorcodedlyrics", srcCcl], ["anri-knrb", srcAnri],
-               ["kgasa", srcKgasa], ["genius", srcGenius]];
-  for (var i = 0; i < chain.length && !assign; i++) {
-    var res = null;
-    try { res = chain[i][1](title, artist); } catch (e) { log.warn("[SingerNames] " + chain[i][0] + ": " + String(e)); }
-    if (!res) continue;
-    var a = align(timed, res.data.columns);
-    log.info("[SingerNames] " + chain[i][0] + " matched " + a.matched + "/" + timed.length);
-    if (a.matched >= Math.max(3, Math.floor(timed.length / 4))) assign = a.assign;
-  }
+  var assign = getAssign(timed, title, artist);
   if (!assign) log.info("[SingerNames] no singer source matched, writing plain sidecar");
 
   var sidecar = filePath.replace(/\.[^.\/]+$/, "") + ".ttml";
