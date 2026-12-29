@@ -90,17 +90,24 @@ function fetchTimedLines(title, artist) {
     var begin = parseTimeMs(attr(pm[1], "begin"));
     var end = parseTimeMs(attr(pm[1], "end"));
     if (begin < 0) continue;
-    var inner = pm[2], roman = "";
-    inner = inner.replace(/<span\s([^>]*)>([\s\S]*?)<\/span>/g, function (whole, attrs, content) {
-      var role = attr(attrs, "ttm:role");
-      if (role === "x-translation") return "";
-      if (role === "x-roman") { roman += clean(content); return ""; }
-      return whole;
-    });
-    var text = clean(inner.replace(/<span\s[^>]*ttm:role="x-bg"[^>]*>[\s\S]*?<\/span>\s*<\/span>/g, ""));
+    var inner = pm[2], roman = "", tokens = [], text = "";
+    var spanRe = /<span\s([^>]*)>([\s\S]*?)<\/span>/g, sm, sawSpan = false;
+    while ((sm = spanRe.exec(inner)) !== null) {
+      sawSpan = true;
+      var role = attr(sm[1], "ttm:role");
+      var stext = decodeEntities(sm[2].replace(/<[^>]+>/g, ""));
+      if (role === "x-translation") continue;
+      if (role === "x-roman") { roman += stext; continue; }
+      if (role && role.indexOf("x-bg") === 0) continue;
+      tokens.push({ begin: parseTimeMs(attr(sm[1], "begin")),
+                    end: parseTimeMs(attr(sm[1], "end")), text: stext });
+      text += stext;
+    }
+    if (!sawSpan) text = decodeEntities(inner.replace(/<[^>]+>/g, ""));
+    text = text.replace(/\s+/g, " ").trim();
     if (!text) continue;
     lines.push({ beginMs: begin, endMs: end >= 0 ? end : begin + 4000,
-                 inner: inner.trim(), text: text, roman: roman.trim() });
+                 inner: inner.trim(), text: text, roman: roman.trim(), tokens: tokens });
   }
   return lines.length ? lines : null;
 }
@@ -434,7 +441,19 @@ function fetchLyrics(trackName, artistName, albumName, durationSec) {
     if (!assign) return null;
     var lines = [], prev = null;
     timed.forEach(function (line, idx) {
-      var words = "v1:" + tagMs(line.beginMs) + line.text + tagMs(line.endMs);
+      var words;
+      if (line.tokens && line.tokens.length) {
+        words = "v1:";
+        line.tokens.forEach(function (t, ti) {
+          if (t.begin >= 0) words += tagMs(t.begin);
+          words += t.text;
+          var te = t.end >= 0 ? t.end :
+            (ti + 1 < line.tokens.length ? line.tokens[ti + 1].begin : line.endMs);
+          if (te >= 0) words += tagMs(te);
+        });
+      } else {
+        words = "v1:" + tagMs(line.beginMs) + line.text + tagMs(line.endMs);
+      }
       var name = assign[idx];
       if (name && (state.everyLine || name !== prev)) {
         words += "\n[bg:" + tagMs(line.beginMs) + tagMs(line.beginMs) + name +
