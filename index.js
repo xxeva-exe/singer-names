@@ -142,6 +142,73 @@ function fetchTimedLines(title, artist) {
   return lines.length ? lines : null;
 }
 
+
+// ---------- timed lyrics from Zarz (primary), LyricsDB fallback ----------
+
+function zarzTokens(toks) {
+  var out = [];
+  (toks || []).forEach(function (t, i) {
+    var text = String(t.text || "").replace(/\s+/g, " ");
+    if (!text.trim()) return;
+    if (!t.part && i < toks.length - 1) text += " ";
+    out.push({ begin: t.timestamp, end: t.endtime, text: text });
+  });
+  return out;
+}
+
+function fetchTimedLinesZarz(title, artist) {
+  var q = encodeURIComponent(title + " " + artist);
+  var countries = ["us", "jp"];
+  for (var c = 0; c < countries.length; c++) {
+    var body = httpGet("https://itunes.apple.com/search?term=" + q +
+      "&entity=song&limit=10&country=" + countries[c]);
+    if (!body) continue;
+    var data; try { data = JSON.parse(body); } catch (e) { continue; }
+    var nt = norm(title), na = norm(artist), ids = [];
+    (data.results || []).forEach(function (r) {
+      var rt = norm(r.trackName || ""), ra = norm(r.artistName || "");
+      var ts = rt === nt ? 2 : (rt.indexOf(nt) !== -1 || nt.indexOf(rt) !== -1 ? 1 : 0);
+      var as = na && ra.indexOf(na.split(" ")[0]) !== -1 ? 1 : 0;
+      if (ts === 2 || (ts === 1 && as === 1)) ids.push({ id: r.trackId, score: ts * 2 + as });
+    });
+    ids.sort(function (a, b) { return b.score - a.score; });
+    for (var i = 0; i < Math.min(ids.length, 4); i++) {
+      var lb = httpGet("https://api.zarz.moe/apple-music/lyrics?id=" + ids[i].id + "&v=2");
+      if (!lb) continue;
+      var ld; try { ld = JSON.parse(lb); } catch (e) { continue; }
+      if (!ld.lyrics || !ld.lyrics.length) continue;
+      var romanByKey = {};
+      var tr = (ld.metadata && ld.metadata.transliterations) || [];
+      if (tr.length && tr[0].lines) tr[0].lines.forEach(function (l) { romanByKey[l.key] = l.text; });
+      var lines = [];
+      ld.lyrics.forEach(function (l) {
+        var tokens = zarzTokens(l.text);
+        var text = tokens.map(function (t) { return t.text; }).join("").replace(/\s+/g, " ").trim();
+        if (!text) return;
+        var bgTokens = [];
+        (l.backgroundLines || []).forEach(function (bl) {
+          bgTokens = bgTokens.concat(zarzTokens(bl.text));
+        });
+        if (!bgTokens.length && l.backgroundText && l.backgroundText.length)
+          bgTokens = zarzTokens(l.backgroundText);
+        lines.push({ beginMs: l.timestamp, endMs: l.endtime, inner: "", text: text,
+                     roman: (romanByKey[l.key] || "").trim(), tokens: tokens, bgTokens: bgTokens });
+      });
+      var timedCount = lines.filter(function (l) { return l.beginMs > 0; }).length;
+      if (lines.length && timedCount >= lines.length / 2) { log.info("[SingerNames] zarz id=" + ids[i].id + " " + lines.length + " lines"); return lines; }
+    }
+  }
+  return null;
+}
+
+function fetchTimed(title, artist) {
+  var lines = null;
+  try { lines = fetchTimedLinesZarz(title, artist); } catch (e) { log.warn("[SingerNames] zarz: " + String(e)); }
+  if (lines) return lines;
+  log.info("[SingerNames] zarz miss, LyricsDB fallback");
+  return fetchTimedLines(title, artist);
+}
+
 // ---------- singer sources (ported from singers-v8.sh) ----------
 
 var SECTION_WORDS = { verse:1, chorus:1, "pre-chorus":1, prechorus:1, bridge:1, intro:1,
@@ -465,7 +532,7 @@ function tagMs(ms) {
 function fetchLyrics(trackName, artistName, albumName, durationSec) {
   try {
     if (!trackName || !artistName) return null;
-    var timed = fetchTimedLines(trackName, artistName);
+    var timed = fetchTimed(trackName, artistName);
     if (!timed) return null;
     var assign = getAssign(timed, trackName, artistName);
     if (!assign) return null;
@@ -523,7 +590,7 @@ function processTrack(filePath, metadata) {
   var artist = (metadata && (metadata.artist || metadata.artist_name)) || "";
   if (!filePath || !title || !artist) return { success: true, new_file_path: filePath || "" };
 
-  var timed = fetchTimedLines(title, artist);
+  var timed = fetchTimed(title, artist);
   if (!timed) {
     log.info("[SingerNames] no timed lyrics for " + artist + " - " + title + ", skipping");
     return { success: true, new_file_path: filePath };
