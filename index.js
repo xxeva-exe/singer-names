@@ -75,6 +75,33 @@ function httpGet(url) {
   return null;
 }
 
+function extractBackground(inner) {
+  var bgTokens = [];
+  var start = inner.indexOf('ttm:role="x-bg"');
+  while (start !== -1) {
+    var tagStart = inner.lastIndexOf("<span", start);
+    var depth = 0, pos = tagStart, end = -1;
+    while (pos < inner.length) {
+      var open = inner.indexOf("<span", pos);
+      var close = inner.indexOf("</span>", pos);
+      if (close === -1) break;
+      if (open !== -1 && open < close) { depth++; pos = open + 5; }
+      else { depth--; pos = close + 7; if (depth === 0) { end = pos; break; } }
+    }
+    if (end === -1) break;
+    var block = inner.substring(tagStart, end);
+    block = block.substring(block.indexOf(">") + 1);
+    var spanRe = /<span\s([^>]*)>([\s\S]*?)<\/span>/g, sm;
+    while ((sm = spanRe.exec(block)) !== null) {
+      if (attr(sm[1], "ttm:role")) continue;
+      bgTokens.push({ begin: parseTimeMs(attr(sm[1], "begin")), end: parseTimeMs(attr(sm[1], "end")), text: decodeEntities(sm[2].replace(/<[^>]+>/g, "")) });
+    }
+    inner = inner.substring(0, tagStart) + inner.substring(end);
+    start = inner.indexOf('ttm:role="x-bg"');
+  }
+  return { inner: inner, bgTokens: bgTokens };
+}
+
 // ---------- timed lyrics from LyricsDB ----------
 
 // Returns [{beginMs,endMs,inner,text,roman}] or null. inner keeps word
@@ -90,7 +117,8 @@ function fetchTimedLines(title, artist) {
     var begin = parseTimeMs(attr(pm[1], "begin"));
     var end = parseTimeMs(attr(pm[1], "end"));
     if (begin < 0) continue;
-    var inner = pm[2], roman = "", tokens = [], text = "";
+    var extracted = extractBackground(pm[2]);
+    var inner = extracted.inner, roman = "", tokens = [], text = "";
     var spanRe = /<span\s([^>]*)>([\s\S]*?)<\/span>/g, sm, sawSpan = false;
     while ((sm = spanRe.exec(inner)) !== null) {
       sawSpan = true;
@@ -107,7 +135,8 @@ function fetchTimedLines(title, artist) {
     text = text.replace(/\s+/g, " ").trim();
     if (!text) continue;
     lines.push({ beginMs: begin, endMs: end >= 0 ? end : begin + 4000,
-                 inner: inner.trim(), text: text, roman: roman.trim(), tokens: tokens });
+                 inner: inner.trim(), text: text, roman: roman.trim(), tokens: tokens,
+                 bgTokens: extracted.bgTokens });
   }
   return lines.length ? lines : null;
 }
@@ -460,6 +489,22 @@ function fetchLyrics(trackName, artistName, albumName, durationSec) {
                  tagMs(line.endMs) + tagMs(line.endMs) + "]";
       }
       if (name) prev = name;
+      if (line.bgTokens && line.bgTokens.length) {
+        var bt = line.bgTokens.slice();
+        bt[0] = { begin: bt[0].begin, end: bt[0].end, text: bt[0].text.replace(/^\s*\(/, "") };
+        bt[bt.length-1] = { begin: bt[bt.length-1].begin, end: bt[bt.length-1].end,
+                            text: bt[bt.length-1].text.replace(/\)\s*$/, "") };
+        var bgWords = "";
+        bt.forEach(function (t, ti) {
+          if (t.begin >= 0) bgWords += tagMs(t.begin);
+          bgWords += t.text;
+          var te = t.end >= 0 ? t.end : (ti + 1 < bt.length ? bt[ti+1].begin : line.endMs);
+          if (te >= 0) bgWords += tagMs(te);
+        });
+        var firstTag = bt[0].begin >= 0 ? tagMs(bt[0].begin) : tagMs(line.beginMs);
+        var lastEnd = bt[bt.length-1].end >= 0 ? bt[bt.length-1].end : line.endMs;
+        words += "\n[bg:" + firstTag + bgWords + tagMs(lastEnd) + "]";
+      }
       var out = { startTimeMs: line.beginMs, words: words, endTimeMs: line.endMs };
       if (state.includeRoman && line.roman) out.romanization = line.roman;
       lines.push(out);
