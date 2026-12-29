@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-29T00:00:00Z",
+  "extensions": [
+    {
+      "id": "singer-names",
+      "name": "singer-names",
+      "display_name": "Singer Names (Oto TTML)",
+      "version": "1.0.0",
+      "description": "After download, writes a .ttml sidecar next to the audio with per-line singer names as small lines above the lyrics (Oto format). Timed lyrics from LyricsDB, singer names from colorcodedlyrics/anri-knrb/kgasa/Genius.",
+      "download_url": "https://raw.githubusercontent.com/xxeva-exe/singer-names/main/extensions/singer-names.sflx",
+      "sha256": "fe460e6f80f2b0dbf8a1dbf80703f9d73a1b7625217963ad5a1c23869f171441",
+      "category": "integration",
+      "tags": ["lyrics", "ttml", "singer", "oto", "post-processing"],
+      "downloads": 0,
+      "updated_at": "2026-12-29T00:00:00Z",
+      "min_app_version": "4.3.0"
+    }
+  ]
+}
