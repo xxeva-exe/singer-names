@@ -266,12 +266,22 @@ function parseGeneric(page) {
 }
 
 function parseCcl(page) {
-  var legend = {}, spanRe = /<span style="color:\s*(#[0-9a-fA-F]{3,6})[^"]*">([\s\S]*?)<\/span>/g, m;
-  var head = page.indexOf(">Romanization<") !== -1
-    ? page.split(">Romanization<")[0] : page.substring(0, 80000);
-  while ((m = spanRe.exec(head)) !== null) {
-    var name = clean(m[2]);
-    if (name && name.length <= 30 && !legend[m[1].toLowerCase()]) legend[m[1].toLowerCase()] = name;
+  var legend = {}, spanRe = /<span[^>]*style="color:\s*(#[0-9a-fA-F]{3,6})[^"]*">([\s\S]*?)<\/span>/g, m;
+  var centerPs = page.match(/<p style="text-align: center">[\s\S]*?<\/p>/g) || [];
+  centerPs.forEach(function (cp) {
+    var sm, re = /<span[^>]*style="color:\s*(#[0-9a-fA-F]{3,6})[^"]*">([\s\S]*?)<\/span>/g;
+    while ((sm = re.exec(cp)) !== null) {
+      var nm = clean(sm[2]);
+      if (nm && nm.length <= 30 && !legend[sm[1].toLowerCase()]) legend[sm[1].toLowerCase()] = nm;
+    }
+  });
+  if (!Object.keys(legend).length) {
+    var head = page.indexOf(">Romanization<") !== -1
+      ? page.split(">Romanization<")[0] : page.substring(0, 80000);
+    while ((m = spanRe.exec(head)) !== null) {
+      var name = clean(m[2]);
+      if (name && name.length <= 30 && !legend[m[1].toLowerCase()]) legend[m[1].toLowerCase()] = name;
+    }
   }
   var members = Object.keys(legend).map(function (k) { return legend[k]; });
   if (!members.length) return null;
