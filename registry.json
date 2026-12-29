@@ -9,7 +9,7 @@
       "version": "1.1.0",
       "description": "After download, writes a .ttml sidecar next to the audio with per-line singer names as small lines above the lyrics (Oto format). Timed lyrics from LyricsDB, singer names from colorcodedlyrics/anri-knrb/kgasa/Genius.",
       "download_url": "https://raw.githubusercontent.com/xxeva-exe/singer-names/main/extensions/singer-names.sflx",
-      "sha256": "c9e5c61cd36439f9ddbf298376e91fb3565b6735cf7bdbfdeb01e379859f1190",
+      "sha256": "61d2dcb606f8ffd86b6842b1166935819596ae932969014e1fc4baca6ff2c80d",
       "category": "integration",
       "tags": [
         "lyrics",
